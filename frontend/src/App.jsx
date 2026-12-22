@@ -1,3 +1,4 @@
+
 import { Route, Routes } from 'react-router-dom'
 import AppLayout from './layout/AppLayout'
 import PlaceholderPage from './components/PlaceholderPage'
@@ -7,6 +8,7 @@ import ChangePasswordPage from './modules/auth/ChangePasswordPage'
 import UserManagementPage from './modules/users/UserManagementPage'
 import ProtectedRoute from './modules/auth/ProtectedRoute'
 import { AuthProvider } from './modules/auth/AuthContext'
+import CustomersPage from './modules/customers/CustomersPage'
 
 // Each part replaces its PlaceholderPage with a component from src/modules/<module>/
 export default function App() {
@@ -41,10 +43,10 @@ export default function App() {
             path="customers"
             element={
               <ProtectedRoute allowedRoles={['ADMIN', 'SALES']}>
-                <PlaceholderPage title="Customers" part={6} todo={['Customer list and search', 'Profile with purchase history']} />
-              </ProtectedRoute>
-            }
-          />
+                <CustomersPage />
+    </ProtectedRoute>
+  }
+/>
           <Route
             path="invoices"
             element={
