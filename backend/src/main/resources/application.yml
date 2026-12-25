@@ -35,6 +35,8 @@ app:
   jwt:
     secret: ${JWT_SECRET:sunra-showroom-development-jwt-secret-key-must-be-at-least-256-bits-long-change-in-prod}
     expiration-ms: ${JWT_EXPIRATION_MS:28800000} # 8 hours
+  documents:
+    storage-dir: ${DOCUMENT_STORAGE_DIR:storage/documents} # Part 8: generated PDFs (backend/storage is git-ignored)
 
 logging:
   level:
