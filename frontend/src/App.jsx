@@ -7,6 +7,9 @@ import ChangePasswordPage from './modules/auth/ChangePasswordPage'
 import UserManagementPage from './modules/users/UserManagementPage'
 import ProtectedRoute from './modules/auth/ProtectedRoute'
 import { AuthProvider } from './modules/auth/AuthContext'
+import InvoicesPage from './modules/invoices/InvoicesPage'
+import InvoiceDetailPage from './modules/invoices/InvoiceDetailPage'
+import DocumentSearchPage from './modules/invoices/DocumentSearchPage'
 
 // Each part replaces its PlaceholderPage with a component from src/modules/<module>/
 export default function App() {
@@ -45,14 +48,12 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="invoices"
-            element={
-              <ProtectedRoute allowedRoles={['ADMIN', 'SALES']}>
-                <PlaceholderPage title="Invoices & Documents" part={8} todo={['Invoice view and PDF download', 'Document search']} />
-              </ProtectedRoute>
-            }
-          />
+          {/* Part 8: invoice list, document search and invoice view */}
+          <Route path="invoices" element={<ProtectedRoute allowedRoles={['ADMIN', 'SALES']} />}>
+            <Route index element={<InvoicesPage />} />
+            <Route path="documents" element={<DocumentSearchPage />} />
+            <Route path=":id" element={<InvoiceDetailPage />} />
+          </Route>
 
           {/* Stock & Admin accessible routes */}
           <Route
