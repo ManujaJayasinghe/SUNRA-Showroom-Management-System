@@ -1,0 +1,280 @@
+/* ========================================
+   PART 06 - CUSTOMER MANAGEMENT
+   ======================================== */
+
+/* 01. Main Customer Page */
+
+.c6 {
+    max-width: 1320px;
+    color: #1d2733;
+}
+
+.c6 h1,
+.c6 h2,
+.c6 h3,
+.c6 p {
+    margin: 0;
+}
+
+.c6 h2 {
+    font-size: 20px;
+}
+
+.c6 h3 {
+    margin: 20px 0 12px;
+    font-size: 16px;
+}
+
+
+/* 02. Page Header */
+
+.c6-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.c6-head p {
+    color: #637286;
+    margin-top: 5px;
+    font-size: 14px;
+}
+
+
+/* 03. Customer Panels */
+
+.c6-panel {
+    background: #ffffff;
+    padding: 22px;
+    border: 1px solid #e2e7ed;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    box-shadow: 0 3px 12px #13202f08;
+}
+
+
+/* 04. Buttons */
+
+.c6 button {
+    background: #ffffff;
+    border: 1px solid #d4dde5;
+    color: #243546;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 6px;
+    padding: 9px 13px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.c6 button:hover {
+    background: #edf1f5;
+}
+
+.c6 button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.c6 button.c6-primary {
+    background: #13202f;
+    border-color: #13202f;
+    color: #ffffff;
+}
+
+.c6 button.c6-primary:hover {
+    background: #273c52;
+}
+
+.c6 button.c6-danger {
+    color: #a33526;
+}
+
+
+/* 05. Form Inputs */
+
+.c6 input:not([type=checkbox]) {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    padding: 10px;
+    border-radius: 6px;
+    font: inherit;
+    background: #ffffff;
+    color: #182633;
+}
+
+.c6 input:focus-visible,
+.c6 button:focus-visible {
+    outline: 2px solid #b97800;
+    outline-offset: 2px;
+}
+
+.c6 label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #405369;
+}
+
+
+/* 06. Customer Search Section */
+
+.c6-search {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.c6-search-field {
+    flex: 1;
+    min-width: 220px;
+}
+
+.c6 label.c6-check {
+    display: flex;
+    align-items: center;
+    padding: 9px;
+}
+
+.c6-count {
+    margin: 15px 0 10px !important;
+    color: #637286;
+    font-size: 13px;
+}
+
+
+/* 07. Customer Table */
+
+.c6-table-wrap {
+    overflow: auto;
+}
+
+.c6 table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+}
+
+.c6 th {
+    background: #f1f4f7;
+    color: #536479;
+    padding: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.c6 td {
+    padding: 12px;
+    border-bottom: 1px solid #e9edf2;
+    vertical-align: middle;
+}
+
+.c6 small {
+    display: block;
+    color: #637286;
+    margin-top: 4px;
+}
+
+.c6-actions {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+
+/* 08. Customer Status */
+
+.c6-status {
+    background: #eef0f3;
+    color: #596579;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 50px;
+    padding: 5px 9px;
+}
+
+.c6-status.active {
+    background: #e4f5eb;
+    color: #17673d;
+}
+
+
+/* 09. Registration and Edit Forms */
+
+.c6-grid,
+.c6-details {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin: 18px 0;
+}
+
+.c6-wide {
+    grid-column: 1 / -1;
+}
+
+.c6-form .c6-actions {
+    justify-content: flex-end;
+}
+
+
+/* 10. Error and Success Messages */
+
+.c6-alert,
+.c6-notice {
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 14px;
+    background: #fce9e7;
+    color: #9c291a;
+}
+
+.c6-notice {
+    background: #e4f5eb;
+    color: #17673d;
+}
+
+
+/* 11. Customer Profile */
+
+.c6-details dt {
+    font-size: 12px;
+    color: #637286;
+}
+
+.c6-details dd {
+    margin: 5px 0;
+    overflow-wrap: anywhere;
+}
+
+
+/* 12. Purchase History Summary */
+
+.c6-metrics {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+}
+
+.c6-metrics div {
+    border: 1px solid #dce4ec;
+    background: #f7f9fb;
+    padding: 13px 18px;
+    border-radius: 8px;
+    flex: 1;
+}
+
+.c6-metrics strong {
+    display: block;
+    font-size: 20px;
+    margin-top: 5px;
+}

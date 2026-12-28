@@ -10,6 +10,7 @@ import { AuthProvider } from './modules/auth/AuthContext'
 import InvoicesPage from './modules/invoices/InvoicesPage'
 import InvoiceDetailPage from './modules/invoices/InvoiceDetailPage'
 import DocumentSearchPage from './modules/invoices/DocumentSearchPage'
+import CustomersPage from './modules/customers/CustomersPage'
 
 // Each part replaces its PlaceholderPage with a component from src/modules/<module>/
 export default function App() {
@@ -44,7 +45,7 @@ export default function App() {
             path="customers"
             element={
               <ProtectedRoute allowedRoles={['ADMIN', 'SALES']}>
-                <PlaceholderPage title="Customers" part={6} todo={['Customer list and search', 'Profile with purchase history']} />
+                <CustomersPage />
               </ProtectedRoute>
             }
           />
