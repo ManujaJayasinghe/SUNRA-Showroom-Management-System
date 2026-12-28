@@ -1,0 +1,40 @@
+-------------------------------------------------------------------------------
+Test set: com.sunra.showroom.auth.AuthControllerTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.759 s -- in com.sunra.showroom.auth.AuthControllerTest
+-------------------------------------------------------------------------------
+Test set: com.sunra.showroom.auth.AuthServiceTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.834 s -- in com.sunra.showroom.auth.AuthServiceTest
+-------------------------------------------------------------------------------
+Test set: com.sunra.showroom.auth.BCryptHashVerificationTest
+-------------------------------------------------------------------------------
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.518 s -- in com.sunra.showroom.auth.BCryptHashVerificationTest
+-------------------------------------------------------------------------------
+Test set: com.sunra.showroom.customer.CustomerControllerTest
+-------------------------------------------------------------------------------
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.811 s -- in com.sunra.showroom.customer.CustomerControllerTest
+-------------------------------------------------------------------------------
+Test set: com.sunra.showroom.invoice.DocumentServiceTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.225 s -- in com.sunra.showroom.invoice.DocumentServiceTest
+-------------------------------------------------------------------------------
+Test set: com.sunra.showroom.invoice.DocumentStorageTest
+-------------------------------------------------------------------------------
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.069 s -- in com.sunra.showroom.invoice.DocumentStorageTest
+-------------------------------------------------------------------------------
+Test set: com.sunra.showroom.invoice.InvoiceAfterSaleListenerTest
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.112 s -- in com.sunra.showroom.invoice.InvoiceAfterSaleListenerTest
+-------------------------------------------------------------------------------
+Test set: com.sunra.showroom.invoice.InvoiceControllerSecurityTest
+-------------------------------------------------------------------------------
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.970 s -- in com.sunra.showroom.invoice.InvoiceControllerSecurityTest
+-------------------------------------------------------------------------------
+Test set: com.sunra.showroom.invoice.InvoicePdfRendererTest
+-------------------------------------------------------------------------------
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.294 s -- in com.sunra.showroom.invoice.InvoicePdfRendererTest
+-------------------------------------------------------------------------------
+Test set: com.sunra.showroom.user.UserControllerSecurityTest
+-------------------------------------------------------------------------------
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.439 s -- in com.sunra.showroom.user.UserControllerSecurityTest

@@ -170,8 +170,26 @@ public class CustomerService {
 
         return get(id);
     }
+        // Reactivate Customer
 
-    // 07. Customer Purchase History
+    @Transactional
+    public CustomerDto activate(long id) {
+
+        dbSessionContext.setAppUser(
+            SecurityUtils.getRequiredCurrentUserId()
+        );
+
+        get(id);
+
+        jdbc.update(
+            "UPDATE customer SET is_active=TRUE"
+            + " WHERE customer_id=?",
+            id
+        );
+
+        return get(id);
+    }
+
 
     @Transactional(readOnly = true)
     public List<PurchaseHistoryDto> history(long id) {

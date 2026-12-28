@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import api from '../../api/client'
 import './customers.css'
 
-// Empty Registration Form
+
 
 const empty = {
   nic: '',
@@ -14,8 +14,6 @@ const empty = {
   city: ''
 }
 
-// Customer Form Fields
-
 const fields = [
   ['firstName', 'First name', 50, true],
   ['lastName', 'Last name', 50, true],
@@ -23,10 +21,8 @@ const fields = [
   ['phone', 'Phone number', 10, true],
   ['email', 'Email', 100, false],
   ['city', 'City', 50, false],
-  ['address', 'Address', 255, false],
+  ['address', 'Address', 255, false]
 ]
-
-// Currency Formatter
 
 const amount = value =>
   new Intl.NumberFormat('en-LK', {
@@ -34,54 +30,41 @@ const amount = value =>
     currency: 'LKR'
   }).format(value)
 
-// Error Message Handler
-
 const errorText = err =>
   Object.values(
     err.response?.data?.fieldErrors || {}
-  ).join(' · ')
-  || err.userMessage
-  || 'Request failed'
-
+  ).join(' · ') ||
+  err.userMessage ||
+  'Request failed'
 
 export default function CustomersPage() {
 
-  // Customer States
+  // 01. State management
 
   const [rows, setRows] = useState([])
   const [keyword, setKeyword] = useState('')
   const [query, setQuery] = useState('')
   const [all, setAll] = useState(false)
   const [revision, setRevision] = useState(0)
-
-  // Loading and Error States
-
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-
-  // Customer Profile States
 
   const [selected, setSelected] = useState(null)
   const [history, setHistory] = useState([])
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileError, setProfileError] = useState('')
 
-  // Form States
-
   const [editor, setEditor] = useState(null)
   const [form, setForm] = useState(empty)
   const [saving, setSaving] = useState(false)
 
 
-  // 01. Load and Search Customers
+  // 02. Load customers
 
   useEffect(() => {
 
     let current = true
-
-    setLoading(true)
-    setError('')
 
     const req = query
       ? api.get('/customers/search', {
@@ -94,12 +77,14 @@ export default function CustomersPage() {
     req.then(r => {
       if (current) setRows(r.data)
     })
+
     .catch(e => {
       if (current) {
         setRows([])
         setError(errorText(e))
       }
     })
+
     .finally(() => {
       if (current) setLoading(false)
     })
@@ -111,17 +96,12 @@ export default function CustomersPage() {
   }, [query, all, revision])
 
 
-  // 02. Load Purchase History
 
   useEffect(() => {
 
     if (selected === null) return
 
     let current = true
-
-    setProfileBusy(true)
-    setHistory([])
-    setProfileError('')
 
     api.get('/customers/' + selected + '/history')
 
@@ -130,7 +110,9 @@ export default function CustomersPage() {
       })
 
       .catch(e => {
-        if (current) setProfileError(errorText(e))
+        if (current) {
+          setProfileError(errorText(e))
+        }
       })
 
       .finally(() => {
@@ -144,11 +126,11 @@ export default function CustomersPage() {
   }, [selected, revision])
 
 
+
+
   const profile = rows.find(
     r => r.customerId === selected
   )
-
-  // Count Each Sale Only Once
 
   const sales = [
     ...new Map(
@@ -156,10 +138,54 @@ export default function CustomersPage() {
     ).values()
   ]
 
-  const refresh = () => setRevision(v => v + 1)
 
 
-  // 03. Open Registration or Edit Form
+
+  function refresh(reloadProfile = true) {
+
+    setLoading(true)
+    setError('')
+
+    if (reloadProfile && selected !== null) {
+
+      setProfileBusy(true)
+      setHistory([])
+      setProfileError('')
+
+    }
+
+    setRevision(v => v + 1)
+
+  }
+
+
+
+
+  function openProfile(id) {
+
+    if (selected === id) return
+
+    setHistory([])
+    setProfileError('')
+    setProfileBusy(true)
+    setSelected(id)
+
+  }
+
+
+
+
+  function closeProfile() {
+
+    setSelected(null)
+    setHistory([])
+    setProfileError('')
+    setProfileBusy(false)
+
+  }
+
+
+
 
   function openForm(row) {
 
@@ -177,10 +203,11 @@ export default function CustomersPage() {
 
     setError('')
     setNotice('')
+
   }
 
 
-  // 04. Register or Update Customer
+
 
   async function save(e) {
 
@@ -188,6 +215,7 @@ export default function CustomersPage() {
 
     setSaving(true)
     setError('')
+    setNotice('')
 
     try {
 
@@ -206,7 +234,10 @@ export default function CustomersPage() {
 
       } else {
 
-        await api.post('/customers', payload)
+        await api.post(
+          '/customers',
+          payload
+        )
 
       }
 
@@ -228,10 +259,11 @@ export default function CustomersPage() {
       setSaving(false)
 
     }
+
   }
 
 
-  // 05. Soft Delete Customer
+  // 09. Deactivate customer
 
   async function deactivate(row) {
 
@@ -244,18 +276,65 @@ export default function CustomersPage() {
 
     setSaving(true)
     setError('')
+    setNotice('')
 
     try {
 
       await api.patch(
-        '/customers/' + row.customerId + '/deactivate'
+        '/customers/' +
+        row.customerId +
+        '/deactivate'
       )
 
       setNotice('Customer deactivated.')
 
       if (selected === row.customerId) {
-        setSelected(null)
+
+        closeProfile()
+
       }
+
+      refresh(selected !== row.customerId)
+
+    } catch (e) {
+
+      setError(errorText(e))
+
+    } finally {
+
+      setSaving(false)
+
+    }
+
+  }
+
+
+  // 10. Reactivate customer
+  // New feature added after PR review
+
+  async function activate(row) {
+
+    if (!window.confirm(
+      'Activate ' +
+      row.firstName + ' ' +
+      row.lastName + '?'
+    )) return
+
+    setSaving(true)
+    setError('')
+    setNotice('')
+
+    try {
+
+      await api.patch(
+        '/customers/' +
+        row.customerId +
+        '/activate'
+      )
+
+      setNotice(
+        'Customer activated successfully.'
+      )
 
       refresh()
 
@@ -268,26 +347,29 @@ export default function CustomersPage() {
       setSaving(false)
 
     }
+
   }
 
 
-  // 06. Customer Management UI
+
 
   return (
 
     <section className="c6">
 
-      {/* Page Header */}
+      {/* Page header */}
 
       <header className="c6-head">
 
         <div>
+
           <h1>Customers</h1>
 
           <p>
-            Manage customer profiles and completed
-            purchase history.
+            Manage customer profiles and
+            completed purchase history.
           </p>
+
         </div>
 
         <button
@@ -295,28 +377,47 @@ export default function CustomersPage() {
           onClick={() => openForm(null)}
           disabled={saving}
         >
+
           + Register customer
+
         </button>
 
       </header>
 
 
-      {/* Error and Success Messages */}
+      {/* Error messages */}
 
       {error && (
-        <div role="alert" className="c6-alert">
+
+        <div
+          role="alert"
+          className="c6-alert"
+        >
+
           {error}
+
         </div>
+
       )}
+
+
+      {/* Success messages */}
 
       {notice && (
-        <div role="status" className="c6-notice">
+
+        <div
+          role="status"
+          className="c6-notice"
+        >
+
           {notice}
+
         </div>
+
       )}
 
 
-      {/* Registration and Edit Form */}
+      {/* Registration and edit form */}
 
       {editor && (
 
@@ -326,9 +427,11 @@ export default function CustomersPage() {
         >
 
           <h2>
+
             {editor.customerId
               ? 'Edit customer'
               : 'Register customer'}
+
           </h2>
 
           <div className="c6-grid">
@@ -339,11 +442,15 @@ export default function CustomersPage() {
                 <label
                   key={key}
                   className={
-                    key === 'address' ? 'c6-wide' : ''
+                    key === 'address'
+                      ? 'c6-wide'
+                      : ''
                   }
                 >
 
-                  {label}{required ? ' *' : ''}
+                  {label}
+
+                  {required ? ' *' : ''}
 
                   <input
 
@@ -354,11 +461,15 @@ export default function CustomersPage() {
                     required={required}
 
                     type={
-                      key === 'email' ? 'email' : 'text'
+                      key === 'email'
+                        ? 'email'
+                        : 'text'
                     }
 
                     inputMode={
-                      key === 'phone' ? 'tel' : undefined
+                      key === 'phone'
+                        ? 'tel'
+                        : undefined
                     }
 
                     pattern={
@@ -393,6 +504,7 @@ export default function CustomersPage() {
 
           </div>
 
+
           <div className="c6-actions">
 
             <button
@@ -400,14 +512,20 @@ export default function CustomersPage() {
               disabled={saving}
               onClick={() => setEditor(null)}
             >
+
               Cancel
+
             </button>
 
             <button
               className="c6-primary"
               disabled={saving}
             >
-              {saving ? 'Saving…' : 'Save customer'}
+
+              {saving
+                ? 'Saving…'
+                : 'Save customer'}
+
             </button>
 
           </div>
@@ -417,7 +535,7 @@ export default function CustomersPage() {
       )}
 
 
-      {/* Customer Search and List */}
+      {/* Customer search and customer list */}
 
       <div className="c6-panel">
 
@@ -428,10 +546,11 @@ export default function CustomersPage() {
           onSubmit={e => {
 
             e.preventDefault()
-            setSelected(null)
+
+            closeProfile()
             setAll(false)
             setQuery(keyword.trim())
-            refresh()
+            refresh(false)
 
           }}
 
@@ -442,41 +561,69 @@ export default function CustomersPage() {
             Find active customers
 
             <input
+
               value={keyword}
+
               maxLength={100}
-              onChange={e => setKeyword(e.target.value)}
-              placeholder="Name prefix, NIC or phone"
+
+              onChange={e =>
+                setKeyword(e.target.value)
+              }
+
+              placeholder="First name, last name, full name, NIC or phone"
+
             />
 
           </label>
 
+
           <button className="c6-primary">
+
             Search
+
           </button>
 
+
           <button
+
             type="button"
+
             onClick={() => {
+
               setKeyword('')
               setQuery('')
-              setSelected(null)
-              refresh()
+              closeProfile()
+              refresh(false)
+
             }}
+
           >
+
             Clear
+
           </button>
+
+
+          {/* Include inactive customers */}
 
           <label className="c6-check">
 
             <input
+
               type="checkbox"
+
               checked={all}
+
               onChange={e => {
+
                 setAll(e.target.checked)
                 setQuery('')
                 setKeyword('')
-                setSelected(null)
+                closeProfile()
+                refresh(false)
+
               }}
+
             />
 
             Include inactive
@@ -486,7 +633,12 @@ export default function CustomersPage() {
         </form>
 
 
-        <p className="c6-count" aria-live="polite">
+        {/* Customer count */}
+
+        <p
+          className="c6-count"
+          aria-live="polite"
+        >
 
           {loading
             ? 'Loading customers…'
@@ -495,7 +647,7 @@ export default function CustomersPage() {
         </p>
 
 
-        {/* Customer Table */}
+        {/* Customer table */}
 
         <div className="c6-table-wrap">
 
@@ -504,14 +656,17 @@ export default function CustomersPage() {
             <thead>
 
               <tr>
+
                 <th>Name / city</th>
                 <th>NIC</th>
                 <th>Phone</th>
                 <th>Status</th>
                 <th>Actions</th>
+
               </tr>
 
             </thead>
+
 
             <tbody>
 
@@ -522,57 +677,128 @@ export default function CustomersPage() {
                   <td>
 
                     <strong>
+
                       {r.firstName} {r.lastName}
+
                     </strong>
 
-                    <small>{r.city || '—'}</small>
+                    <small>
+
+                      {r.city || '—'}
+
+                    </small>
 
                   </td>
+
 
                   <td>{r.nic}</td>
 
                   <td>{r.phone}</td>
 
+
+                  {/* Customer status */}
+
                   <td>
 
                     <span
+
                       className={
                         'c6-status ' +
                         (r.isActive ? 'active' : '')
                       }
+
                     >
-                      {r.isActive ? 'Active' : 'Inactive'}
+
+                      {r.isActive
+                        ? 'Active'
+                        : 'Inactive'}
+
                     </span>
 
                   </td>
+
+
+                  {/* Customer action buttons */}
 
                   <td>
 
                     <div className="c6-actions">
 
+
+                      {/* Profile button */}
+
                       <button
+
+                        type="button"
+
                         onClick={() =>
-                          setSelected(r.customerId)
+                          openProfile(r.customerId)
                         }
+
                       >
+
                         Profile
+
                       </button>
+
+
+                      {/* Edit button */}
 
                       <button
+
+                        type="button"
+
                         disabled={saving}
-                        onClick={() => openForm(r)}
+
+                        onClick={() =>
+                          openForm(r)
+                        }
+
                       >
+
                         Edit
+
                       </button>
 
-                      {r.isActive && (
+
+                      {/* Deactivate or Activate button */}
+
+                      {r.isActive ? (
 
                         <button
+
+                          type="button"
+
                           className="c6-danger"
+
                           disabled={saving}
-                          onClick={() => deactivate(r)}
+
+                          onClick={() =>
+                            deactivate(r)
+                          }
+
                         >
+
                           Deactivate
+
+                        </button>
+
+                      ) : (
+
+                        <button
+
+                          type="button"
+
+                          disabled={saving}
+
+                          onClick={() =>
+                            activate(r)
+                          }
+
+                        >
+
+                          Activate
+
                         </button>
 
                       )}
@@ -585,12 +811,19 @@ export default function CustomersPage() {
 
               ))}
 
+
+              {/* Empty customer list */}
+
               {!loading && rows.length === 0 && (
 
                 <tr>
+
                   <td colSpan="5">
+
                     No matching customers.
+
                   </td>
+
                 </tr>
 
               )}
@@ -604,7 +837,7 @@ export default function CustomersPage() {
       </div>
 
 
-      {/* Customer Profile */}
+      {/* Customer profile */}
 
       {profile && (
 
@@ -615,27 +848,47 @@ export default function CustomersPage() {
             <div>
 
               <h2>
-                {profile.firstName} {profile.lastName}
+
+                {profile.firstName}{' '}
+                {profile.lastName}
+
               </h2>
 
               <p>
+
                 Customer #{profile.customerId}
                 {' · '}
-                {profile.isActive ? 'Active' : 'Inactive'}
+
+                {profile.isActive
+                  ? 'Active'
+                  : 'Inactive'}
+
               </p>
 
             </div>
 
-            <button onClick={() => setSelected(null)}>
+
+            <button
+
+              type="button"
+
+              onClick={closeProfile}
+
+            >
+
               Close profile
+
             </button>
 
           </header>
 
 
+          {/* Customer details */}
+
           <dl className="c6-details">
 
             {[
+
               ['NIC', profile.nic],
               ['Phone', profile.phone],
               ['Email', profile.email],
@@ -645,8 +898,11 @@ export default function CustomersPage() {
             ].map(([k, v]) => (
 
               <div key={k}>
+
                 <dt>{k}</dt>
+
                 <dd>{v || '—'}</dd>
+
               </div>
 
             ))}
@@ -654,45 +910,70 @@ export default function CustomersPage() {
           </dl>
 
 
-          {/* Purchase History */}
+          {/* Purchase history */}
 
           <h3>Purchase history</h3>
 
+
           {profileBusy ? (
 
-            <p>Loading purchase history…</p>
+            <p>
+
+              Loading purchase history…
+
+            </p>
 
           ) : profileError ? (
 
-            <p role="alert" className="c6-alert">
+            <p
+              role="alert"
+              className="c6-alert"
+            >
+
               {profileError}
+
             </p>
 
           ) : (
 
             <>
 
+              {/* Purchase history summary */}
+
               <div className="c6-metrics">
 
                 <div>
 
-                  <small>Completed sales</small>
+                  <small>
 
-                  <strong>{sales.length}</strong>
+                    Completed sales
+
+                  </small>
+
+                  <strong>
+
+                    {sales.length}
+
+                  </strong>
 
                 </div>
+
 
                 <div>
 
                   <small>
-                    Total spent (net invoice totals)
+
+                    Total spent
+                    (net invoice totals)
+
                   </small>
 
                   <strong>
 
                     {amount(
                       sales.reduce(
-                        (a, b) => a + Number(b), 0
+                        (a, b) => a + Number(b),
+                        0
                       )
                     )}
 
@@ -703,9 +984,15 @@ export default function CustomersPage() {
               </div>
 
 
+              {/* Purchase history records */}
+
               {history.length === 0 ? (
 
-                <p>No completed purchases yet.</p>
+                <p>
+
+                  No completed purchases yet.
+
+                </p>
 
               ) : (
 
@@ -716,15 +1003,18 @@ export default function CustomersPage() {
                     <thead>
 
                       <tr>
+
                         <th>Sale no.</th>
                         <th>Date</th>
                         <th>Product</th>
                         <th>Qty</th>
                         <th>Unit price</th>
                         <th>Line total</th>
+
                       </tr>
 
                     </thead>
+
 
                     <tbody>
 
@@ -732,22 +1022,55 @@ export default function CustomersPage() {
 
                         <tr key={h.saleItemId}>
 
-                          <td>{h.saleNo}</td>
-
                           <td>
-                            {h.saleDate.replace('T', ' ')}
+
+                            {h.saleNo}
+
                           </td>
 
+
                           <td>
+
+                            {h.saleDate.replace(
+                              'T',
+                              ' '
+                            )}
+
+                          </td>
+
+
+                          <td>
+
                             {h.productName}
-                            <small>{h.modelCode}</small>
+
+                            <small>
+
+                              {h.modelCode}
+
+                            </small>
+
                           </td>
 
-                          <td>{h.quantity}</td>
 
-                          <td>{amount(h.unitPrice)}</td>
+                          <td>
 
-                          <td>{amount(h.lineTotal)}</td>
+                            {h.quantity}
+
+                          </td>
+
+
+                          <td>
+
+                            {amount(h.unitPrice)}
+
+                          </td>
+
+
+                          <td>
+
+                            {amount(h.lineTotal)}
+
+                          </td>
 
                         </tr>
 
@@ -772,4 +1095,5 @@ export default function CustomersPage() {
     </section>
 
   )
+
 }

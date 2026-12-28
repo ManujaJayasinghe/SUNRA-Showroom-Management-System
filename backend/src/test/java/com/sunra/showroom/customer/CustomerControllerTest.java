@@ -4,12 +4,15 @@ import com.sunra.showroom.auth.security.*;
 import com.sunra.showroom.common.exception.GlobalExceptionHandler;
 
 import org.junit.jupiter.api.Test;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
+
 import org.springframework.security.test.context.support.WithMockUser;
+
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -17,6 +20,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -43,7 +47,7 @@ class CustomerControllerTest {
     JwtTokenProvider jwtTokenProvider;
 
 
-    // Sample Customer JSON
+    // Valid customer registration data
 
     static final String VALID = """
         {
@@ -55,7 +59,7 @@ class CustomerControllerTest {
         """;
 
 
-    // Test 01 - Admin Can View Customers
+    // Test 01 - Admin Can List Customers
 
     @Test
     @WithMockUser(roles = "ADMIN")
@@ -64,8 +68,13 @@ class CustomerControllerTest {
         when(service.list(false))
             .thenReturn(List.of());
 
-        mvc.perform(get("/api/customers"))
-            .andExpect(status().isOk());
+        mvc.perform(
+            get("/api/customers")
+        )
+        .andExpect(status().isOk());
+
+        verify(service).list(false);
+
     }
 
 
@@ -85,62 +94,82 @@ class CustomerControllerTest {
         .andExpect(status().isOk());
 
         verify(service).search("Demo");
+
     }
 
 
-    // Test 03 - Stock Cannot Access Customers
+    // Test 03 - Stock User Cannot List Customers
 
     @Test
     @WithMockUser(roles = "STOCK")
     void stockCannotList() throws Exception {
 
-        mvc.perform(get("/api/customers"))
-            .andExpect(status().isForbidden());
+        mvc.perform(
+            get("/api/customers")
+        )
+        .andExpect(status().isForbidden());
 
         verifyNoInteractions(service);
+
     }
 
 
-    // Test 04 - Unauthenticated Access Rejected
+    // Test 04 - Unauthenticated User Denied
 
     @Test
     void anonymousDenied() throws Exception {
 
-        mvc.perform(get("/api/customers"))
-            .andExpect(status().isUnauthorized());
+        mvc.perform(
+            get("/api/customers")
+        )
+        .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(service);
+
     }
 
 
     // Test 05 - Valid Customer Registration
 
     @Test
-    @WithMockUser(roles = "SALES_ASSISTANT")
+    @WithMockUser(roles = "SALES")
     void validRegistration() throws Exception {
 
+        CustomerDto customer = new CustomerDto(
+
+            1L,
+            "200012345678",
+            "Demo",
+            "Customer",
+            "0770000123",
+            null,
+            null,
+            null,
+            true,
+            null,
+            null
+
+        );
+
         when(service.create(any()))
-            .thenReturn(
-                new CustomerDto(
-                    1,
-                    "200012345678",
-                    "Demo",
-                    "Customer",
-                    "0770000123",
-                    null,
-                    null,
-                    null,
-                    true,
-                    null,
-                    null
-                )
-            );
+            .thenReturn(customer);
 
         mvc.perform(
+
             post("/api/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID)
+
         )
+
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.customerId").value(1));
+
+        .andExpect(
+            jsonPath("$.customerId").value(1)
+        );
+
+        verify(service).create(any());
+
     }
 
 
@@ -151,6 +180,7 @@ class CustomerControllerTest {
     void badNicRejected() throws Exception {
 
         mvc.perform(
+
             post("/api/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -159,10 +189,13 @@ class CustomerControllerTest {
                         "wrong"
                     )
                 )
+
         )
+
         .andExpect(status().isBadRequest());
 
         verifyNoInteractions(service);
+
     }
 
 
@@ -178,11 +211,15 @@ class CustomerControllerTest {
             );
 
         mvc.perform(
+
             post("/api/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID)
+
         )
+
         .andExpect(status().isConflict());
+
     }
 
 
@@ -200,7 +237,9 @@ class CustomerControllerTest {
         mvc.perform(
             get("/api/customers/999")
         )
+
         .andExpect(status().isNotFound());
+
     }
 
 
@@ -210,20 +249,52 @@ class CustomerControllerTest {
     @WithMockUser(roles = "SALES")
     void historyAndDeactivate() throws Exception {
 
-        when(service.history(1))
+        when(service.history(1L))
             .thenReturn(List.of());
 
         mvc.perform(
+
             get("/api/customers/1/history")
+
         )
+
         .andExpect(status().isOk());
+
+
+        CustomerDto inactiveCustomer = new CustomerDto(
+
+            1L,
+            "200012345678",
+            "Demo",
+            "Customer",
+            "0770000123",
+            null,
+            null,
+            null,
+            false,
+            null,
+            null
+
+        );
+
+        when(service.deactivate(1L))
+            .thenReturn(inactiveCustomer);
+
 
         mvc.perform(
-            patch("/api/customers/1/deactivate")
-        )
-        .andExpect(status().isOk());
 
-        verify(service).deactivate(1);
+            patch("/api/customers/1/deactivate")
+
+        )
+
+        .andExpect(status().isOk())
+
+        .andExpect(
+            jsonPath("$.isActive").value(false)
+        );
+
+        verify(service).deactivate(1L);
+
     }
 
 
@@ -234,13 +305,88 @@ class CustomerControllerTest {
     void updateCustomer() throws Exception {
 
         mvc.perform(
+
             put("/api/customers/1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID)
+
         )
+
         .andExpect(status().isOk());
 
         verify(service).update(eq(1L), any());
+
+    }
+
+
+    // Test 11 - Reactivate Customer
+    // New test added after PR review
+
+    @Test
+    @WithMockUser(roles = "SALES")
+    void reactivateCustomer() throws Exception {
+
+        CustomerDto activeCustomer = new CustomerDto(
+
+            1L,
+            "200012345678",
+            "Demo",
+            "Customer",
+            "0770000123",
+            null,
+            null,
+            null,
+            true,
+            null,
+            null
+
+        );
+
+        when(service.activate(1L))
+            .thenReturn(activeCustomer);
+
+        mvc.perform(
+
+            patch("/api/customers/1/activate")
+
+        )
+
+        .andExpect(status().isOk())
+
+        .andExpect(
+            jsonPath("$.customerId").value(1)
+        )
+
+        .andExpect(
+            jsonPath("$.isActive").value(true)
+        );
+
+        verify(service).activate(1L);
+
+    }
+
+
+    // Test 12 - Invalid Customer ID
+    // Must return 400 instead of 500
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void invalidCustomerIdReturns400() throws Exception {
+
+        mvc.perform(
+
+            get("/api/customers/abc")
+
+        )
+
+        .andExpect(status().isBadRequest())
+
+        .andExpect(
+            jsonPath("$.status").value(400)
+        );
+
+        verifyNoInteractions(service);
+
     }
 
 }

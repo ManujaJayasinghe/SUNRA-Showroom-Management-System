@@ -20,12 +20,21 @@ AND (
             '!', '!!'), '%', '!%'), '_', '!_'),
         '%'
     ) ESCAPE '!'
-    OR last_name LIKE CONCAT(
+       OR last_name LIKE CONCAT(
         REPLACE(REPLACE(REPLACE(
             TRIM(COALESCE(p_keyword,'')),
             '!', '!!'), '%', '!%'), '_', '!_'),
         '%'
     ) ESCAPE '!'
+
+    -- Full name search
+    OR CONCAT(first_name, ' ', last_name) LIKE CONCAT(
+        REPLACE(REPLACE(REPLACE(
+            TRIM(COALESCE(p_keyword,'')),
+            '!', '!!'), '%', '!%'), '_', '!_'),
+        '%'
+    ) ESCAPE '!'
+
     OR nic = TRIM(p_keyword)
     OR phone = TRIM(p_keyword)
 )

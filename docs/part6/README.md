@@ -1,466 +1,786 @@
+# Part 06 - Customer Management Module
 
-# SUNRA Showroom Management System
+## Developer Information
 
-## Part 06 - Customer Management Module
-
-**Developer:** Nipuni Navoddya  
-**University:** NSBM Green University  
-**Module:** CS304.3 - Advanced Database Management Systems  
-**Git Branch:** part6/customer-management  
-**Implementation Date:** 23 December 2026
-
----
-
-## 1. Project Overview
-
-The Customer Management Module is designed to manage
-customer information within the SUNRA Showroom Management
-System.
-
-The module provides customer registration, profile viewing,
-searching, updating, soft deletion, and purchase history
-retrieval through an integrated web application.
+- Developer: Nipuni Navoddya
+- Project: SUNRA Showroom Management System
+- Module: Part 06 - Customer Management
+- Branch: part6/customer-management
+- Pull Request: #3
 
 ---
 
-## 2. Module Objectives
+## 1. Module Overview
 
-- Register and manage customer information.
-- Prevent duplicate NIC and phone numbers.
-- Validate customer information.
-- Improve customer search efficiency using database indexes.
-- Retrieve customer purchase history.
-- Preserve historical customer records through soft deletion.
-- Restrict customer information to authorized users.
+The Customer Management module manages customer
+registration, customer profiles, customer information
+updates, customer searches, activation, deactivation
+and completed purchase history.
 
----
-
-## 3. Technology Stack
-
-| Component | Technology |
-|-----------|------------|
-| Frontend | React, JavaScript, CSS |
-| Backend | Java 21, Spring Boot 3.5.6 |
-| Database | MySQL 8.4 |
-| Database Migration | Flyway |
-| API Communication | REST, Axios, JSON |
-| Authentication | Spring Security, JWT |
-| Database Environment | Docker |
-| API Testing | Postman |
-| Automated Testing | JUnit, Mockito, MockMvc |
-| Version Control | Git, GitHub |
+The module is integrated with the existing SUNRA
+Showroom Management System.
 
 ---
 
-## 4. System Architecture
+## 2. Technologies Used
 
-Customer Browser
-        |
-React Customer Management Page
-        |
-Shared Axios API Client
-        |
-Spring Security / JWT Authentication
-        |
-CustomerController
-        |
-CustomerService
-        |
-JdbcTemplate
-        |
-MySQL Database
-
-The module follows a layered architecture to separate
-presentation, application logic, and database operations.
+- Java 21
+- Spring Boot
+- Spring JDBC
+- Spring Security
+- JWT Authentication
+- MySQL 8.4
+- Flyway Database Migration
+- React
+- Vite
+- Axios
+- Docker
+- Postman
+- JUnit 5
+- Mockito
+- Git and GitHub
 
 ---
 
-## 5. Database Implementation
+## 3. Implemented Features
 
-### 5.1 Customer Table
+- Customer registration
+- Customer list
+- Customer profile viewing
+- Customer information updating
+- First name search
+- Last name search
+- Full name search
+- NIC number search
+- Phone number search
+- Customer deactivation
+- Customer reactivation
+- Inactive customer filtering
+- Customer purchase history
+- NIC and phone number validation
+- Duplicate customer prevention
+- JWT authentication
+- Role-based authorization
+- Automated Controller testing
 
-The module uses the existing customer table defined
-in the shared database schema.
+---
 
-| Column | Data Type | Purpose |
-|--------|-----------|---------|
-| customer_id | INT UNSIGNED | Primary key |
-| nic | VARCHAR(12) | Unique NIC number |
-| first_name | VARCHAR(50) | Customer first name |
-| last_name | VARCHAR(50) | Customer last name |
-| phone | VARCHAR(10) | Unique phone number |
-| email | VARCHAR(100) | Email address |
-| address | VARCHAR(255) | Customer address |
-| city | VARCHAR(50) | Customer city |
-| is_active | BOOLEAN | Customer status |
-| created_at | DATETIME | Registration timestamp |
-| updated_at | DATETIME | Last update timestamp |
+## 4. Database Implementation
 
-### 5.2 Database Migration Files
+The module uses the existing customer table.
+
+Customer information is stored using the
+following database fields:
+
+| Column | Description |
+|---|---|
+| customer_id | Primary key |
+| nic | Unique NIC number |
+| first_name | Customer first name |
+| last_name | Customer last name |
+| phone | Unique phone number |
+| email | Customer email |
+| address | Customer address |
+| city | Customer city |
+| is_active | Customer active status |
+| created_at | Record creation date |
+| updated_at | Last update date |
+
+### Database Migration Files
 
 - V6_1__customer_indexes.sql
 - R__06_customer.sql
 
-Flyway is used to manage database migrations.
-Existing shared schema migrations were preserved.
+The versioned index migration remains unchanged.
+
+The repeatable customer migration contains the
+customer search procedure and purchase history view.
 
 ---
 
-## 6. Advanced Database Features
+## 5. Database Indexes
 
-### 6.1 UNIQUE Constraints
-
-Existing UNIQUE constraints on NIC and phone numbers
-prevent duplicate customer registrations.
-
-### 6.2 CHECK Constraints
-
-The existing REGEXP-based CHECK constraints validate:
-
-- Old NIC format: 9 digits followed by V or X.
-- New NIC format: 12 digits.
-- Phone number format: 10 digits starting with 0.
-
-### 6.3 Database Indexing
-
-The following indexes were implemented:
+The following indexes support customer searching:
 
 - idx_customer_first_name
 - idx_customer_last_name
+- uq_customer_nic
+- uq_customer_phone
 
-These indexes support efficient prefix-based customer
-name searches.
+The NIC and phone indexes also enforce uniqueness.
 
-EXPLAIN testing confirmed that MySQL selected the
-first-name index for the tested prefix search.
+### Verify Indexes
 
-Observed execution plan:
+```sql
+SHOW INDEX FROM customer;
+```
 
-- Access type: range
-- Index: idx_customer_first_name
-- Estimated rows: 1
-- Extra: Using index condition
+### Verify Name Search Performance
 
-This verifies index usage, but does not establish
-a measured performance improvement.
+```sql
+EXPLAIN
+SELECT *
+FROM customer
+WHERE first_name LIKE 'N%';
+```
 
-### 6.4 Stored Procedure
+The name-prefix index was verified using EXPLAIN.
+Actual index selection depends on the query
+and database statistics.
 
-Procedure name: sp_search_customer
+---
 
-The stored procedure retrieves active customers using:
+## 6. Customer Search Stored Procedure
+
+Stored procedure:
+
+```sql
+sp_search_customer
+```
+
+Supported searches:
 
 - First name prefix
 - Last name prefix
+- Full name prefix
 - Exact NIC number
 - Exact phone number
 
-It excludes inactive customer records.
+The procedure returns active customers only.
 
-### 6.5 Database View
+Full name searching uses:
 
-View name: v_customer_purchase_history
+```sql
+CONCAT(first_name, ' ', last_name)
+```
 
-The view retrieves completed purchase information
-by joining the following tables:
+The search prefix is escaped to prevent LIKE
+wildcard characters from changing search behaviour.
+
+### Search Examples
+
+```sql
+CALL sp_search_customer('');
+```
+
+```sql
+CALL sp_search_customer('Nimali');
+```
+
+```sql
+CALL sp_search_customer('Fernando');
+```
+
+```sql
+CALL sp_search_customer('Nimali Fernando');
+```
+
+```sql
+CALL sp_search_customer('UnknownCustomer123');
+```
+
+---
+
+## 7. Customer Deactivation
+
+Customer deactivation is implemented using soft deletion.
+
+The customer record is retained in the database.
+
+```sql
+UPDATE customer
+SET is_active = FALSE
+WHERE customer_id = ?;
+```
+
+Inactive customers are excluded from active searches.
+
+Purchase history and existing customer relationships
+are preserved.
+
+---
+
+## 8. Customer Reactivation
+
+Customer reactivation allows an inactive customer
+to become active again.
+
+```sql
+UPDATE customer
+SET is_active = TRUE
+WHERE customer_id = ?;
+```
+
+The existing customer ID, NIC, phone number and
+purchase history are preserved.
+
+The customer does not need to register again.
+
+The React interface displays:
+
+- Deactivate button for active customers.
+- Activate button for inactive customers.
+
+The customer list refreshes automatically after
+successful activation or deactivation.
+
+---
+
+## 9. Customer Purchase History
+
+Database view:
+
+```sql
+v_customer_purchase_history
+```
+
+Verify using:
+
+```sql
+SELECT *
+FROM v_customer_purchase_history;
+```
+
+The purchase history view joins:
 
 - customer
 - sale
 - sale_item
 - product
 
-Cancelled sales are excluded from purchase history.
+Only completed sales are included.
 
-### 6.6 Soft Delete
+The frontend displays:
 
-Customer records are not physically deleted.
+- Sale number
+- Sale date
+- Product name
+- Product model code
+- Quantity
+- Unit price
+- Line total
+- Total completed sales
+- Total amount spent
 
-Instead, the is_active column is updated to FALSE.
-This allows customer records and related purchase
-history to be preserved.
+Invoice totals are counted once per sale ID to
+avoid double counting multi-item sales.
 
 ---
 
-## 7. Backend Implementation
+## 10. Backend Implementation
 
-The following Java classes were implemented:
+Backend package:
 
-| Java File | Responsibility |
-|-----------|----------------|
-| CustomerRequest.java | Request data and validation |
-| CustomerDto.java | Customer response data |
-| PurchaseHistoryDto.java | Purchase history response |
-| CustomerNotFoundException.java | Custom exception |
-| CustomerService.java | Business logic and SQL operations |
+```text
+com.sunra.showroom.customer
+```
+
+Java files:
+
+| File | Responsibility |
+|---|---|
 | CustomerController.java | REST API endpoints |
+| CustomerService.java | Business logic and database operations |
+| CustomerDto.java | Customer response data |
+| CustomerRequest.java | Customer request validation |
+| PurchaseHistoryDto.java | Purchase history response data |
+| CustomerNotFoundException.java | Missing customer exception |
 
-JdbcTemplate is used to execute parameterized SQL
-queries and the customer search stored procedure.
-
-Transactional methods are used for customer write
-operations.
-
-The existing authentication context and database
-session context are used to support audit integration.
+The module uses the existing JdbcTemplate,
+security configuration and database session
+context.
 
 ---
 
-## 8. REST API Documentation
+## 11. REST API Endpoints
 
 Base URL:
 
+```text
 http://localhost:8080/api/customers
+```
 
 | Method | Endpoint | Description |
-|--------|----------|-------------|
+|---|---|---|
 | GET | /api/customers | List active customers |
-| GET | /api/customers?includeInactive=true | Include inactive customers |
-| GET | /api/customers/search?keyword=K | Search customers |
-| GET | /api/customers/{id} | View customer profile |
+| GET | /api/customers?includeInactive=true | List all customers |
+| GET | /api/customers/search?keyword=Demo | Search customers |
+| GET | /api/customers/{id} | Get customer profile |
 | POST | /api/customers | Register customer |
 | PUT | /api/customers/{id} | Update customer |
-| PATCH | /api/customers/{id}/deactivate | Soft delete |
-| GET | /api/customers/{id}/history | View purchase history |
-
-### HTTP Status Codes
-
-| Status | Description |
-|--------|-------------|
-| 200 OK | Successful request |
-| 201 Created | Customer registered |
-| 400 Bad Request | Invalid input |
-| 401 Unauthorized | Authentication required |
-| 403 Forbidden | Insufficient permissions |
-| 404 Not Found | Customer not found |
-| 409 Conflict | Duplicate NIC or phone |
+| PATCH | /api/customers/{id}/deactivate | Deactivate customer |
+| PATCH | /api/customers/{id}/activate | Reactivate customer |
+| GET | /api/customers/{id}/history | Get purchase history |
 
 ---
 
-## 9. Frontend Implementation
+## 12. Authentication and Authorization
 
-The customer frontend consists of:
+The module uses JWT authentication provided by
+the existing authentication module.
+
+Supported roles:
+
+- ADMIN
+- SALES
+
+Authorization configuration:
+
+```java
+@PreAuthorize("hasAnyRole('ADMIN','SALES')")
+```
+
+| Role | Customer Module Access |
+|---|---|
+| ADMIN | Allowed |
+| SALES | Allowed |
+| STOCK | Denied |
+| Unauthenticated user | Denied |
+
+Authenticated requests require a valid Bearer token.
+
+Passwords and JWT tokens must not be committed
+to GitHub.
+
+---
+
+## 13. Customer Validation
+
+### NIC Validation
+
+The system accepts:
+
+- 9 digits followed by V or X.
+- 12-digit NIC numbers.
+
+### Phone Validation
+
+The phone number must contain 10 digits
+and start with zero.
+
+### Duplicate Validation
+
+The database uses UNIQUE constraints for:
+
+- NIC number
+- Phone number
+
+Duplicate registration or update requests
+return HTTP 409 Conflict.
+
+---
+
+## 14. Error Handling
+
+| HTTP Status | Description |
+|---|---|
+| 200 | Successful request |
+| 201 | Customer created |
+| 400 | Invalid request or invalid customer ID |
+| 401 | Authentication required |
+| 403 | Access denied |
+| 404 | Customer not found |
+| 409 | Duplicate NIC or phone |
+
+### Invalid Customer ID Fix
+
+Example request:
+
+```text
+GET /api/customers/abc
+```
+
+The controller handles:
+
+```java
+MethodArgumentTypeMismatchException
+```
+
+The corrected API returns HTTP 400 Bad Request
+instead of HTTP 500 Internal Server Error.
+
+Example response:
+
+```json
+{
+    "status": 400,
+    "error": "Bad request",
+    "message": "Invalid value for id",
+    "fieldErrors": null
+}
+```
+
+The actual response also includes a timestamp.
+
+---
+
+## 15. Frontend Implementation
+
+Frontend directory:
+
+```text
+frontend/src/modules/customers/
+```
+
+Files:
 
 - CustomersPage.jsx
 - customers.css
 
-The Customer Management Page was integrated into
-the existing React application routing.
+The React interface supports:
 
-Implemented features:
-
-- Customer list and search
 - Customer registration form
-- Customer edit form
-- Active and inactive status display
+- Customer editing
+- Customer search
+- Active customer list
+- Include inactive checkbox
 - Customer profile
 - Purchase history
-- Completed sales summary
-- Soft delete confirmation
-- Loading, success and error messages
-- Responsive form layout and scrollable tables
+- Activate button
+- Deactivate button
+- Confirmation messages
+- Error messages
+- Success messages
+- Loading states
 
-The existing shared layout and API client were reused.
+Loading state updates are handled through event
+handlers rather than synchronous setState calls
+inside useEffect.
 
----
+The module uses the existing authenticated
+Axios API client.
 
-## 10. Authentication and Authorization
-
-The module integrates with the existing JWT-based
-authentication mechanism.
-
-Controller-level role restrictions allow:
-
-- ADMIN
-- SALES
-- SALES_ASSISTANT
-
-Unauthorized requests are rejected.
-
-Administrative credentials and authentication tokens
-must not be committed to the repository.
+The Customers route is integrated into App.jsx
+while preserving the Part 08 invoice routes.
 
 ---
 
-## 11. Testing and Quality Assurance
+## 16. Automated Controller Testing
 
-### 11.1 Manual API Testing
+Test file:
 
-Postman was used to test the REST API endpoints.
+```text
+backend/src/test/java/com/sunra/showroom/customer/CustomerControllerTest.java
+```
 
-| Test Scenario | Observed Result |
-|---------------|-----------------|
-| Backend health check | 200 OK |
-| Admin login | 200 OK |
-| Unauthorized access | 401 Unauthorized |
-| Customer list | 200 OK |
-| Customer search | 200 OK |
-| Customer profile | 200 OK |
-| Customer registration | 201 Created |
-| Duplicate registration | 409 Conflict |
-| Invalid NIC | 400 Bad Request |
-| Invalid phone number | 400 Bad Request |
-| Customer update | 200 OK |
-| Purchase history request | 200 OK |
-| Customer deactivation | 200 OK |
-| Inactive customer search verification | 200 OK |
-| Include inactive customers | 200 OK |
+Testing technologies:
 
-### 11.2 Automated Controller Testing
-
-Test framework:
-
-- JUnit
+- JUnit 5
 - Mockito
 - Spring MockMvc
+- Spring Security Test
 
-Test class:
+### Test Cases
 
-CustomerControllerTest.java
+| Test ID | Description | Expected Result |
+|---|---|---|
+| TC01 | Admin lists customers | 200 |
+| TC02 | Sales searches customers | 200 |
+| TC03 | Stock access denied | 403 |
+| TC04 | Anonymous access denied | 401 |
+| TC05 | Valid customer registration | 201 |
+| TC06 | Invalid NIC rejected | 400 |
+| TC07 | Duplicate customer rejected | 409 |
+| TC08 | Missing customer | 404 |
+| TC09 | Purchase history and deactivation | 200 |
+| TC10 | Customer update | 200 |
+| TC11 | Customer reactivation | 200 |
+| TC12 | Invalid customer ID | 400 |
+
+### Automated Test Results
+
+Test execution date: 2026-12-28
 
 | Metric | Result |
-|--------|--------|
-| Total Tests | 10 |
-| Passed | 10 |
+|---|---|
+| Tests executed | 12 |
+| Tests passed | 12 |
 | Failures | 0 |
 | Errors | 0 |
 | Skipped | 0 |
-| Pass Rate | 100% |
-| Test Execution Time | 5.190 seconds |
+| Pass rate | 100% |
 
-Build Status: BUILD SUCCESS
-
-The automated tests verify controller behavior,
-request validation, exception handling, and
-role-based access using mocked dependencies.
-
-They do not replace database integration testing.
-
-Test evidence:
-
-[Automated Test Results](../evidence/part6/Automated-Test-Results.txt)
-
-### 11.3 Frontend Functional Testing
-
-The following workflows were manually exercised:
-
-- Customer list loading
-- Admin authentication
-- Customer search
-- Include inactive customers
-- Customer profile
-- Customer registration
-- Customer update
-- Customer deactivation
-
-### 11.4 Production Build
-
-| Metric | Result |
-|--------|--------|
-| Build Tool | Vite 8.3.8 |
-| Modules Transformed | 96 |
-| Build Time | 3.10 seconds |
-| JavaScript Output | 351.87 kB |
-| CSS Output | 3.78 kB |
-| Result | Successful |
+These Controller tests mock CustomerService.
+Database and browser tests are performed
+separately.
 
 ---
 
-## 12. Database Migration Recovery
+## 17. Manual Testing Results
 
-During development, a SQL syntax error caused a
-repeatable customer migration to fail.
+The following tests were verified during local
+development and PR review fixes.
 
-The local recovery process involved:
+| Test | Result |
+|---|---|
+| Customer name indexes | PASS |
+| MySQL EXPLAIN verification | PASS |
+| Full name SQL search | PASS |
+| Full name REST API search | PASS |
+| Customer registration | PASS |
+| Customer update | PASS |
+| Duplicate customer validation | PASS |
+| Invalid NIC validation | PASS |
+| Customer profile | PASS |
+| Purchase history endpoint | PASS |
+| Customer deactivation | PASS |
+| Include inactive filtering | PASS |
+| Customer reactivation API | PASS |
+| Frontend Activate button | PASS |
+| Activation retained after browser refresh | PASS |
+| Invalid customer ID returns 400 | PASS |
+| Customer Controller tests | PASS |
 
-1. Identifying the failed migration.
-2. Backing up the local development database.
-3. Correcting the repeatable SQL migration.
-4. Removing only the failed migration history entry.
-5. Restarting the Spring Boot application.
-6. Verifying the stored procedure and database view.
+Completed purchase history with real completed
+sales was also verified by the pull request reviewer.
 
-Successful shared migrations and customer records
-were preserved.
-
-This recovery procedure was intended only for the
-local development database.
+Final full-project regression testing and frontend
+lint/build verification must be completed before
+the updated pull request is submitted for review.
 
 ---
 
-## 13. Running the Module
+## 18. Running the Project
 
-Start Docker Desktop and execute from the repository root:
+### Step 1 - Start Docker Desktop
 
-    docker compose up -d
+Make sure Docker Engine is running.
 
-Start the backend:
+### Step 2 - Start MySQL
 
-    cd backend
-    .\mvnw.cmd spring-boot:run
+From the project root:
 
-In a separate terminal, start the frontend:
+```powershell
+docker compose up -d
+```
 
-    cd frontend
-    npm install
-    npm run dev
+```powershell
+docker compose ps
+```
 
-Open:
+The sunra-mysql container should be healthy.
 
-http://localhost:5173/customers
+### Step 3 - Start Backend
 
-Use an authorized existing account to sign in.
+```powershell
+cd backend
+```
 
-### Run Automated Tests
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Backend URL:
+
+```text
+http://localhost:8080
+```
+
+### Step 4 - Start Frontend
+
+Open a separate terminal at the project root.
+
+```powershell
+cd frontend
+```
+
+```powershell
+npm ci
+```
+
+```powershell
+npm run dev
+```
+
+Frontend URL:
+
+```text
+http://localhost:5173
+```
+
+Use the URL printed by Vite if the default port
+is already occupied.
+
+---
+
+## 19. Running Automated Tests
 
 From the backend directory:
 
-    .\mvnw.cmd "-Dtest=CustomerControllerTest" test
+```powershell
+.\mvnw.cmd clean "-Dtest=CustomerControllerTest" test
+```
 
-### Build the Frontend
+To run the complete backend test suite:
+
+```powershell
+.\mvnw.cmd test
+```
+
+View the Customer Controller test report:
+
+```powershell
+Get-Content target/surefire-reports/com.sunra.showroom.customer.CustomerControllerTest.txt
+```
+
+---
+
+## 20. Frontend Lint and Build
 
 From the frontend directory:
 
-    npm run build
+```powershell
+npm run lint
+```
+
+```powershell
+npm run build
+```
+
+The updated frontend must pass these checks before
+the final pull request review.
 
 ---
 
-## 14. Limitations and Future Integration
+## 21. Database Migration Recovery
 
-- Purchase history was tested against an empty
-  completed-sales result.
-- Populated purchase history requires integration
-  testing with the Part 07 Sales Module.
-- Separate duplicate NIC and duplicate phone database
-  tests should be retained as additional evidence.
-- Full application regression testing and team review
-  are required before merging into the main branch.
-- Production deployment has not yet been verified.
+Versioned migrations must not be modified after
+they have been applied and shared.
 
----
+During local development, a migration checksum
+mismatch was identified.
 
-## 15. Conclusion
+The existing indexes were verified and a database
+backup was created before a scoped local migration
+history correction was performed.
 
-The core Customer Management Module was implemented
-and tested using React, Spring Boot and MySQL.
+This correction was local only and was not added
+to the project migration files.
 
-The implementation demonstrates database constraints,
-indexing, stored procedures, database views,
-transactional operations, REST APIs, authentication,
-validation and soft deletion.
+The backend subsequently applied the customer
+repeatable migration and Part 08 migrations
+successfully.
 
-The targeted automated controller test suite achieved
-a 100% pass rate with 10 successful tests.
-
-The frontend production build was completed successfully.
-
-The module is ready for team integration review and
-remaining cross-module verification.
+Do not delete database volumes or change migration
+history without checking the existing schema and
+creating a backup.
 
 ---
 
-**Module:** Part 06 - Customer Management
+## 22. Pull Request Review Fixes
 
-**Developer:** Nipuni Navoddya
+The following corrections were implemented
+after the review of Pull Request #3.
 
-**Status:** Core implementation complete; pending
-team review and cross-module integration testing.
+1. Resolved the App.jsx merge conflict.
+2. Preserved Part 08 nested invoice routes.
+3. Added full name customer search.
+4. Added customer reactivation endpoint.
+5. Added frontend Activate button.
+6. Added customer reactivation automated test.
+7. Fixed invalid customer ID error handling.
+8. Added invalid ID automated test.
+9. Updated role-based authorization to ADMIN and SALES.
+10. Updated loading state handling in React effects.
+11. Updated module documentation.
+
+The previously shared V6_1__customer_indexes.sql
+migration remains unchanged.
+
+---
+
+## 23. Test Evidence
+
+Evidence directory:
+
+```text
+docs/evidence/part6/
+```
+
+Recommended evidence:
+
+- Customer database indexes
+- EXPLAIN verification
+- Full name stored procedure search
+- Full name REST API search
+- Customer registration
+- Customer update
+- Duplicate validation
+- Customer deactivation
+- Customer reactivation
+- Frontend Activate button
+- Invalid customer ID response
+- Automated test results
+- Frontend lint results
+- Frontend production build
+
+Use synthetic test data and redact sensitive
+information in screenshots.
+
+---
+
+## 24. Conclusion
+
+The Customer Management module implements customer
+registration, searching, profile management,
+updating, activation, deactivation and completed
+purchase history.
+
+The module preserves existing customer records
+and integrates with the SUNRA authentication,
+database and React application.
+
+The latest Customer Controller test execution
+passed all 12 test cases.
+
+The module is prepared for final regression
+testing and pull request review.
+
+---
+
+Developed by Nipuni Navoddya
+
+SUNRA Showroom Management System
+---
+
+## 25. Final Verification Results
+
+Verification date: 2026-12-28
+
+| Verification | Result |
+|---|---|
+| Customer Controller Tests | 12/12 Passed |
+| Full Backend Test Suite | 53/53 Passed |
+| Backend Test Failures | 0 |
+| Backend Test Errors | 0 |
+| Skipped Tests | 0 |
+| Frontend Lint Warnings | 0 |
+| Frontend Lint Errors | 0 |
+| Frontend Production Build | Successful |
+| Modules Transformed | 103 |
+| Full Name Search | Passed |
+| Customer Reactivation API | Passed |
+| Frontend Customer Reactivation | Passed |
+| Invalid Customer ID | HTTP 400 - Passed |
+| Role Correction | Completed |
+
+Frontend lint was executed in a Docker Linux
+environment because Windows Application Control
+blocked the Oxlint native binding.
+
+The production build completed successfully
+using Vite.
+
+Dependency audit reported one moderate severity
+vulnerability. No shared dependencies were changed
+as part of this review update.
+
+### Test Evidence
+
+- docs/evidence/part6/Automated-Test-Results.txt
+- docs/evidence/part6/Full-Backend-Test-Results.txt
+
+Additional screenshots will be added before merge.
+
+All implemented code corrections have been verified
+through automated and manual testing.
